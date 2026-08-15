@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Баланси та операції — Віка / Саша</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0c0f14;
+    min-height: 100vh;
+  }
+  #root { min-height: 100vh; }
+
+  .bd-root {
+    --bg: #12161d;
+    --surface: #1a1f28;
+    --surface-2: #212733;
+    --ink: #eae7e0;
+    --muted: #8891a1;
+    --gold: #c9a24b;
+    --teal: #5aab98;
+    --rust: #c06a4a;
+    --line: rgba(234,231,224,0.09);
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 28px;
+    min-height: 100vh;
+  }
+  .bd-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    min-height: 300px;
+  }
+  .bd-spin { animation: bd-spin 1s linear infinite; }
+  @keyframes bd-spin { to { transform: rotate(360deg); } }
+
+  .bd-shell { max-width: 1100px; margin: 0 auto; }
+
+  .bd-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+  }
+  .bd-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .bd-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 650;
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .bd-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+  .bd-tab {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .bd-tab:hover { color: var(--ink); }
+  .bd-tab-active { background: var(--gold); color: #1a1408; }
+
+  .bd-summary {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .bd-summary-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 200px;
+  }
+  .bd-summary-card-accent { border-color: rgba(201,162,75,0.35); }
+  .bd-summary-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .bd-summary-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .bd-save-indicator {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .bd-save-saving, .bd-save-saved { opacity: 1; }
+  .bd-save-saved { color: var(--teal); }
+
+  .bd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .bd-card {
+    position: relative;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 16px 14px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    overflow: hidden;
+  }
+  .bd-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 14px; right: 14px;
+    border-top: 1px dashed rgba(234,231,224,0.18);
+  }
+  .bd-card::after {
+    content: "";
+    position: absolute;
+    top: 12px; bottom: 12px; left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--bank-color, var(--gold));
+    opacity: 0.85;
+  }
+  .bd-card:hover {
+    border-color: color-mix(in srgb, var(--bank-color, var(--gold)) 55%, transparent);
+    transform: translateY(-2px);
+  }
+  .bd-card-top { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .bd-stamp {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--bank-color, var(--gold));
+    border: 1px solid color-mix(in srgb, var(--bank-color, var(--gold)) 70%, transparent);
+    background: color-mix(in srgb, var(--bank-color, var(--gold)) 14%, transparent);
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+  .bd-stamp-lg { font-size: 14px; padding: 6px 14px; }
+  .bd-card-count { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+  .bd-card-name { font-weight: 600; font-size: 14.5px; margin-top: 2px; }
+  .bd-card-balance {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--teal);
+  }
+  .bd-card-balance small { font-size: 13px; color: var(--muted); }
+  .bd-card-balance.bd-neg { color: var(--rust); }
+  .bd-card-commission { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .bd-card-cta {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+  }
+
+  .bd-commission-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .bd-panel-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+  .bd-commission-table { display: flex; flex-direction: column; gap: 2px; }
+  .bd-commission-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 2px;
+    font-size: 13.5px;
+    border-bottom: 1px solid var(--line);
+  }
+  .bd-commission-empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+  .bd-mono { font-family: 'IBM Plex Mono', monospace; }
+  .bd-commission-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(201,162,75,0.35);
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  .bd-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,10,14,0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .bd-modal {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+  }
+  .bd-modal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .bd-modal-heading { flex: 1; }
+  .bd-modal-heading h3 { font-family: 'Fraunces', serif; font-size: 18px; margin: 0; }
+  .bd-modal-balance { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--muted); }
+  .bd-icon-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px;
+    cursor: pointer;
+    display: flex;
+  }
+  .bd-icon-btn:hover { color: var(--ink); border-color: var(--muted); }
+  .bd-icon-btn-sm { padding: 5px; }
+
+  .bd-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+  }
+  .bd-segmented { display: flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 10px; }
+  .bd-seg-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .bd-seg-active-in { background: rgba(90,171,152,0.18); color: var(--teal); }
+  .bd-seg-active-out { background: rgba(192,106,74,0.18); color: var(--rust); }
+
+  .bd-field-row { display: flex; gap: 10px; }
+  .bd-field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); flex: 1; }
+  .bd-field input {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    width: 100%;
+  }
+  .bd-field input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .bd-checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+  .bd-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--gold);
+    color: #1a1408;
+    border: none;
+    border-radius: 9px;
+    padding: 11px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .bd-submit:hover { filter: brightness(1.06); }
+
+  .bd-history-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .bd-history-empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .bd-history-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .bd-history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .bd-history-icon {
+    width: 24px; height: 24px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .bd-icon-in { background: rgba(90,171,152,0.18); color: var(--teal); }
+  .bd-icon-out { background: rgba(192,106,74,0.18); color: var(--rust); }
+  .bd-history-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .bd-history-amount { font-family: 'IBM Plex Mono', monospace; font-size: 13.5px; font-weight: 600; }
+  .bd-history-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 520px) {
+    .bd-root { padding: 18px; }
+    .bd-title { font-size: 24px; }
+    .bd-field-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ---------- tiny inline icon set (no external deps) ---------- */
+const Icon = ({ children, size = 16, style }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+    {children}
+  </svg>
+);
+const Plus = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+const X = (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+const Trash2 = (p) => <Icon {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></Icon>;
+const TrendingUp = (p) => <Icon {...p}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></Icon>;
+const TrendingDown = (p) => <Icon {...p}><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></Icon>;
+const Percent = (p) => <Icon {...p}><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></Icon>;
+const Loader2 = (p) => <Icon {...p} style={{ animation: "bd-spin 1s linear infinite", ...(p.style || {}) }}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></Icon>;
+const Check = (p) => <Icon {...p}><polyline points="20 6 9 17 4 12"/></Icon>;
+
+/* ---------- data ---------- */
+const ACCOUNTS = ["Віка", "Саша"];
+
+const BANKS = [
+  { id: "abank", name: "АБанк", mono: "АБ", color: "#E8720C" },
+  { id: "alliance", name: "Альянс банк", mono: "АЛ", color: "#2F6FE0" },
+  { id: "pumb", name: "ПУМБ", mono: "ПМБ", color: "#D6293B" },
+  { id: "otp", name: "ОТП банк", mono: "ОТП", color: "#3FA34D" },
+  { id: "obank", name: "Обанк", mono: "О", color: "#8B5CF6" },
+  { id: "ukrsib", name: "Укрсіббанк", mono: "УСБ", color: "#14B8A6" },
+  { id: "sense", name: "Сенс банк", mono: "СБ", color: "#EC4899" },
+  { id: "tascombank", name: "Таскомбанк", mono: "ТБ", color: "#F59E0B" },
+  { id: "globus", name: "Глобус банк", mono: "ГБ", color: "#64748B" },
+];
+
+const STORAGE_KEY = "vika-sasha-bank-dashboard-v1";
+
+function emptyBankState() { return { transactions: [] }; }
+
+function emptyData() {
+  const data = {};
+  ACCOUNTS.forEach((acc) => {
+    data[acc] = {};
+    BANKS.forEach((b) => { data[acc][b.id] = emptyBankState(); });
+  });
+  return data;
+}
+
+function fmt(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calcBalance(bankState) {
+  if (!bankState) return 0;
+  return bankState.transactions.reduce((sum, t) => sum + (t.type === "in" ? Number(t.amount) : -Number(t.amount)), 0);
+}
+
+function calcCommission(bankState) {
+  if (!bankState) return 0;
+  return bankState.transactions.reduce((sum, t) => sum + (t.hasCommission ? Number(t.commissionAmount) || 0 : 0), 0);
+}
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+/* ---------- persistence: browser localStorage ---------- */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return emptyData();
+    const parsed = JSON.parse(raw);
+    const merged = emptyData();
+    ACCOUNTS.forEach((acc) => {
+      BANKS.forEach((b) => {
+        if (parsed[acc] && parsed[acc][b.id]) merged[acc][b.id] = parsed[acc][b.id];
+      });
+    });
+    return merged;
+  } catch (e) {
+    return emptyData();
+  }
+}
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+/* ---------- main app ---------- */
+function BankDashboard() {
+  const [data, setData] = useState(null);
+  const [account, setAccount] = useState(ACCOUNTS[0]);
+  const [activeBank, setActiveBank] = useState(null);
+  const [saveState, setSaveState] = useState("idle");
+  const skipFirstSave = useRef(true);
+  const saveTimer = useRef(null);
+
+  useEffect(() => { setData(loadData()); }, []);
+
+  useEffect(() => {
+    if (!data) return;
+    if (skipFirstSave.current) { skipFirstSave.current = false; return; }
+    setSaveState("saving");
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveData(data);
+      setSaveState("saved");
+      setTimeout(() => setSaveState("idle"), 1200);
+    }, 400);
+    return () => clearTimeout(saveTimer.current);
+  }, [data]);
+
+  const addTransaction = useCallback((bankId, tx) => {
+    setData((prev) => {
+      const next = { ...prev };
+      next[account] = { ...next[account] };
+      const bankState = next[account][bankId] || emptyBankState();
+      next[account][bankId] = {
+        ...bankState,
+        transactions: [{ ...tx, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }, ...bankState.transactions],
+      };
+      return next;
+    });
+  }, [account]);
+
+  const removeTransaction = useCallback((bankId, txId) => {
+    setData((prev) => {
+      const next = { ...prev };
+      next[account] = { ...next[account] };
+      const bankState = next[account][bankId] || emptyBankState();
+      next[account][bankId] = { ...bankState, transactions: bankState.transactions.filter((t) => t.id !== txId) };
+      return next;
+    });
+  }, [account]);
+
+  if (!data) {
+    return (
+      <div className="bd-root bd-loading">
+        <Loader2 size={22} /><span>Завантаження…</span>
+      </div>
+    );
+  }
+
+  const accountData = data[account];
+  const totalBalance = BANKS.reduce((sum, b) => sum + calcBalance(accountData[b.id]), 0);
+  const totalCommission = BANKS.reduce((sum, b) => sum + calcCommission(accountData[b.id]), 0);
+
+  return (
+    <div className="bd-root">
+      <div className="bd-shell">
+        <header className="bd-header">
+          <div>
+            <span className="bd-eyebrow">Обліковий журнал · 9 банків</span>
+            <h1 className="bd-title">Баланси та операції</h1>
+          </div>
+          <div className="bd-tabs" role="tablist" aria-label="Обліковий запис">
+            {ACCOUNTS.map((acc) => (
+              <button key={acc} role="tab" aria-selected={acc === account}
+                className={`bd-tab ${acc === account ? "bd-tab-active" : ""}`}
+                onClick={() => setAccount(acc)}>{acc}</button>
+            ))}
+          </div>
+        </header>
+
+        <section className="bd-summary">
+          <div className="bd-summary-card">
+            <span className="bd-summary-label">Загальний баланс — {account}</span>
+            <span className="bd-summary-value">{fmt(totalBalance)} ₴</span>
+          </div>
+          <div className="bd-summary-card bd-summary-card-accent">
+            <span className="bd-summary-label"><Percent size={13} style={{ marginRight: 4, verticalAlign: -2 }} />Загальна комісія</span>
+            <span className="bd-summary-value">{fmt(totalCommission)} ₴</span>
+          </div>
+          <div className={`bd-save-indicator bd-save-${saveState}`}>
+            {saveState === "saving" && (<><Loader2 size={13} /> Збереження…</>)}
+            {saveState === "saved" && (<><Check size={13} /> Збережено</>)}
+          </div>
+        </section>
+
+        <section className="bd-grid">
+          {BANKS.map((b) => {
+            const bankState = accountData[b.id];
+            const balance = calcBalance(bankState);
+            const commission = calcCommission(bankState);
+            const count = bankState.transactions.length;
+            return (
+              <button key={b.id} className="bd-card" style={{ "--bank-color": b.color }} onClick={() => setActiveBank(b.id)}>
+                <div className="bd-card-top">
+                  <span className="bd-stamp" style={{ "--bank-color": b.color }}>{b.mono}</span>
+                  <span className="bd-card-count">{count} опер.</span>
+                </div>
+                <span className="bd-card-name">{b.name}</span>
+                <span className={`bd-card-balance ${balance < 0 ? "bd-neg" : ""}`}>{fmt(balance)} <small>₴</small></span>
+                {commission > 0 && (<span className="bd-card-commission"><Percent size={11} /> комісія {fmt(commission)} ₴</span>)}
+                <span className="bd-card-cta"><Plus size={14} /> Додати операцію</span>
+              </button>
+            );
+          })}
+        </section>
+
+        <section className="bd-commission-panel">
+          <h2 className="bd-panel-title">Комісії по банках · {account}</h2>
+          <div className="bd-commission-table">
+            {BANKS.map((b) => {
+              const c = calcCommission(accountData[b.id]);
+              if (c === 0) return null;
+              return (
+                <div className="bd-commission-row" key={b.id}>
+                  <span>{b.name}</span>
+                  <span className="bd-mono">{fmt(c)} ₴</span>
+                </div>
+              );
+            })}
+            {totalCommission === 0 && (<div className="bd-commission-empty">Комісій ще не зафіксовано.</div>)}
+          </div>
+          {totalCommission > 0 && (
+            <div className="bd-commission-total"><span>Разом</span><span className="bd-mono">{fmt(totalCommission)} ₴</span></div>
+          )}
+        </section>
+
+        {activeBank && (
+          <BankModal
+            bank={BANKS.find((b) => b.id === activeBank)}
+            bankState={accountData[activeBank]}
+            onClose={() => setActiveBank(null)}
+            onAdd={(tx) => addTransaction(activeBank, tx)}
+            onRemove={(txId) => removeTransaction(activeBank, txId)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BankModal({ bank, bankState, onClose, onAdd, onRemove }) {
+  const [type, setType] = useState("in");
+  const [amount, setAmount] = useState("");
+  const [hasCommission, setHasCommission] = useState(false);
+  const [commissionAmount, setCommissionAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayStr());
+
+  const balance = calcBalance(bankState);
+
+  const submit = (e) => {
+    e.preventDefault();
+    const amt = parseFloat(amount);
+    if (!amt || amt <= 0) return;
+    onAdd({
+      type, amount: amt, hasCommission,
+      commissionAmount: hasCommission ? parseFloat(commissionAmount) || 0 : 0,
+      note: note.trim(), date,
+    });
+    setAmount(""); setHasCommission(false); setCommissionAmount(""); setNote("");
+  };
+
+  return (
+    <div className="bd-overlay" onClick={onClose}>
+      <div className="bd-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="bd-modal-header">
+          <div><span className="bd-stamp bd-stamp-lg" style={{ "--bank-color": bank.color }}>{bank.mono}</span></div>
+          <div className="bd-modal-heading">
+            <h3>{bank.name}</h3>
+            <span className="bd-modal-balance">{fmt(balance)} ₴</span>
+          </div>
+          <button className="bd-icon-btn" onClick={onClose} aria-label="Закрити"><X size={18} /></button>
+        </div>
+
+        <form className="bd-form" onSubmit={submit}>
+          <div className="bd-segmented">
+            <button type="button" className={`bd-seg-btn ${type === "in" ? "bd-seg-active-in" : ""}`} onClick={() => setType("in")}>
+              <TrendingUp size={14} /> Надходження
+            </button>
+            <button type="button" className={`bd-seg-btn ${type === "out" ? "bd-seg-active-out" : ""}`} onClick={() => setType("out")}>
+              <TrendingDown size={14} /> Списання
+            </button>
+          </div>
+
+          <div className="bd-field-row">
+            <label className="bd-field">
+              <span>Сума, ₴</span>
+              <input type="number" inputMode="decimal" min="0" step="0.01" value={amount}
+                onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required />
+            </label>
+            <label className="bd-field">
+              <span>Дата</span>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </label>
+          </div>
+
+          <label className="bd-checkbox-row">
+            <input type="checkbox" checked={hasCommission} onChange={(e) => setHasCommission(e.target.checked)} />
+            <span>Була комісія</span>
+          </label>
+
+          {hasCommission && (
+            <label className="bd-field">
+              <span>Розмір комісії, ₴</span>
+              <input type="number" inputMode="decimal" min="0" step="0.01" value={commissionAmount}
+                onChange={(e) => setCommissionAmount(e.target.value)} placeholder="0.00" />
+            </label>
+          )}
+
+          <label className="bd-field">
+            <span>Примітка (необов'язково)</span>
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="напр. переказ клієнту" maxLength={80} />
+          </label>
+
+          <button type="submit" className="bd-submit"><Plus size={15} /> Додати операцію</button>
+        </form>
+
+        <div className="bd-history">
+          <span className="bd-history-title">Історія операцій</span>
+          {bankState.transactions.length === 0 && (<div className="bd-history-empty">Операцій ще немає.</div>)}
+          <ul className="bd-history-list">
+            {bankState.transactions.map((t) => (
+              <li key={t.id} className="bd-history-item">
+                <span className={`bd-history-icon ${t.type === "in" ? "bd-icon-in" : "bd-icon-out"}`}>
+                  {t.type === "in" ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+                </span>
+                <span className="bd-history-main">
+                  <span className="bd-history-amount">{t.type === "in" ? "+" : "−"}{fmt(t.amount)} ₴</span>
+                  <span className="bd-history-meta">
+                    {t.date}{t.note ? ` · ${t.note}` : ""}{t.hasCommission ? ` · комісія ${fmt(t.commissionAmount)} ₴` : ""}
+                  </span>
+                </span>
+                <button className="bd-icon-btn bd-icon-btn-sm" onClick={() => onRemove(t.id)} aria-label="Видалити операцію">
+                  <Trash2 size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<BankDashboard />);
+</script>
+</body>
+</html>
